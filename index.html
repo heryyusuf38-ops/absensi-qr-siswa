@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kamera Absensi QR</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body{font-family:Arial;text-align:center;background:#f3f6f5;padding:20px;color:#173d32}
+.box{background:white;padding:20px;border-radius:14px;max-width:500px;margin:auto}
+#reader{width:100%;max-width:400px;margin:20px auto}
+button{padding:12px 20px;background:#173d32;color:white;border:0;border-radius:8px}
+#status{font-size:14px;margin:15px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>ABSENSI DIGITAL</h2>
+<p>SMP NEGERI SATU ATAP 2 TERISI</p>
+<div id="reader"></div>
+<div id="status">Tekan tombol untuk membuka kamera.</div>
+<button onclick="startCamera()">BUKA KAMERA</button>
+</div>
+
+<script>
+let scanner=null;
+let processing=false;
+
+async function startCamera(){
+ if(scanner)return;
+ document.getElementById('status').textContent='Meminta izin kamera...';
+
+ try{
+  scanner=new Html5Qrcode("reader");
+  await scanner.start(
+   {facingMode:"environment"},
+   {fps:10,qrbox:{width:240,height:240}},
+   async function(text){
+    if(processing)return;
+    processing=true;
+    document.getElementById('status').textContent='QR berhasil dibaca. Mengirim ke aplikasi...';
+
+    try{await scanner.stop();}catch(e){}
+    scanner=null;
+
+    window.parent.postMessage({
+     type:"QR_SCANNED",
+     text:text
+    },"*");
+
+    document.getElementById('status').textContent='QR terkirim. Menunggu aplikasi absensi...';
+   },
+   function(){}
+  );
+  document.getElementById('status').textContent='Kamera aktif. Arahkan ke QR siswa.';
+ }catch(e){
+  scanner=null;
+  document.getElementById('status').textContent='Kamera gagal dibuka: '+e;
+ }
+}
+</script>
+</body>
+</html>
